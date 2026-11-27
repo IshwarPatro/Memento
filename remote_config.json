@@ -1,0 +1,25 @@
+{
+  "parameters": {
+    "cloud_model_name": {
+      "defaultValue": {
+        "value": "gemini-2.5-flash"
+      },
+      "description": "Default cloud Gemini model used by Firebase AI Logic fallback and complex synthesis tasks.",
+      "valueType": "STRING"
+    },
+    "story_model_name": {
+      "defaultValue": {
+        "value": "gemini-2.5-flash"
+      },
+      "description": "Cloud Gemini model used by Memento Story Builder for documentary outlines and dossiers.",
+      "valueType": "STRING"
+    },
+    "note_summary_instruction": {
+      "defaultValue": {
+        "value": "Summarise this field observation concisely without inventing facts not present in the source."
+      },
+      "description": "System instruction for note summarisation and organisation.",
+      "valueType": "STRING"
+    }
+  }
+}

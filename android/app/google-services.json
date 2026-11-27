@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "809244997013",
+    "project_id": "memento-hybrid-ai-2026",
+    "storage_bucket": "memento-hybrid-ai-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:809244997013:android:a1e5fd80e60e4f5eacb29c",
+        "android_client_info": {
+          "package_name": "com.memento.memento"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAMidYe7mIcs6-Ha6Mtib80mqyjTVxwI8U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
