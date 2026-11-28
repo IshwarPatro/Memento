@@ -1,45 +1,36 @@
-# Memento — Flutter Field Journal & Firebase AI Logic Research Workspace
+# Memento — Field Journal & Gamified Hybrid AI Investigation Canvas
 
 **Built for #BuildHybridAI 2026**
 
-Memento is an offline-first multimedia field journal and investigative research workspace for documentary makers, content creators, and field reporters—built with **Flutter** and **Firebase AI Logic** (`firebase_ai`).
+Memento is an offline-first, retro-pixel field journal and investigative research workspace for documentary makers, reporters, and creators—built with **Flutter**, **LiteRT-LM On-Device Gemma (`flutter_gemma`)**, and **Firebase AI Logic (`firebase_ai`)**.
 
-## Features
+## Core Experience
 
-1. **Project Dashboard** — Manage investigations; pre-loaded with *"The Abandoned Hospitals of the Soviet Era"* sample case.
-2. **Field Capture** — Record observations, photos (camera/gallery), audio/voice notes, location tags, and epistemic status (**Recorded Evidence**, **Verified Fact**, **AI / Unverified Lead**) with one-tap **Organise with AI**.
-3. **Chronological Timeline** — Search and filter by media type, inspect AI interpretations separately from raw captured evidence, and cycle verification status.
-4. **Connected Memories** — Link related evidence (`supports`, `contradicts`, `same_location`, `same_event`, `same_person`, `same_topic`) with human-in-the-loop approval for AI-suggested links.
-5. **AI Research Assistant** — Multi-turn chat grounded in all project entries and connections, citing exact entry IDs.
-6. **Story Builder** — Generate editable Documentary Outlines, Investigative Research Dossiers, or Field Reports with Markdown export.
-7. **Firebase AI Logic Lab** — Live structured-JSON analysis tester and AI telemetry log.
+1. **Retro Manila Case Folders**: Create separate investigation folders on a 2-column retro computer desktop grid. Choose per folder whether to keep it **LOCAL** (device-only) or toggle **CLOUD** sync to your signed-in Google account.
+2. **Blank Sticky-Note Investigation Canvas**: Inside each folder, drop **Sticky Notes**, **Photo Polaroids** (camera/gallery), and **Audio Tapes** (live microphone recording) anywhere on a zoomable, pannable retro pixel dot-grid canvas. Drag cards freely or tap **Snap Order** to arrange them sequentially (`#1`, `#2`, `#3`).
+3. **Gamified Connector Pins**: Every card has a color-coded push-pin (`Navy` = Verified, `Leather` = Unverified/AI, `Black` = Recorded). Tap **PIN** to string connector threads (`SUPPORTS`, `CONTRADICTS`, `SAME LOCATION`, `SAME EVENT`) between cards. AI-suggested threads render dashed until you tap to **LOCK PIN** or **CUT THREAD**.
+4. **Inline AI on Every Card (No Separate Chatbot Tab)**:
+   - **IMPROVE** — Rewrites sticky-note text for clarity without inventing facts (**On-Device Gemma** → **Firebase AI Logic** fallback)
+   - **TAG/AI** — Categorizes & summarizes photos, audio recordings, and notes (**On-Device Gemma** → **Firebase AI Logic** fallback)
+   - **SPEAK** — Instant offline Text-to-Speech read-aloud (`flutter_tts`)
+   - **BOARD AI** — Slide-up command sheet to **Auto-Connect Pins**, **Ask Board** (with card citations), **Generate Field Sketch** (Firebase AI Logic image generation), and **Copy Story Dossier (`.md`)**
+5. **Hybrid AI Lab & Field Guide**: Open the retro bottom drawer (`MENU`) for **Google Account Sign-In**, one-tap **On-Device Gemma Download** + telemetry in **AI Lab**, and the built-in **Field Guide**.
 
-## Firebase Services Integrated
+## Firebase & Edge AI Architecture
 
-- **Firebase AI Logic** (`firebase_ai`) — Structured JSON output, multimodal image analysis, multi-turn chat, and story synthesis
-- **Cloud Firestore** — Owner-scoped collections with offline persistence and security rules ([firestore.rules](firestore.rules))
-- **Firebase Storage** — User-scoped media uploads ([storage.rules](storage.rules))
-- **Firebase Authentication** — Anonymous sign-in for instant demo access
-- **Firebase App Check** — Debug provider in development, Play Integrity / App Attest in production
-- **Firebase Remote Config** — Dynamic Gemini model selection ([remote_config.json](remote_config.json))
+- **On-Device Edge AI (`flutter_gemma` / LiteRT-LM)**: Runs Gemma locally for private, offline text improvement, photo categorization, and audio categorization (`LOCAL:NANO` / `EDGE:READY`).
+- **Cloud AI (`firebase_ai` — Firebase AI Logic)**: Automatic cloud fallback when no local model is loaded, plus multi-card board Q&A, Auto-Connect Pins, Story Dossier synthesis, and archival Field Sketch generation (`CLOUD:GEMINI`).
+- **Firebase Authentication**: Google Sign-In for per-user cloud backup.
+- **Cloud Firestore & Firebase Storage**: Owner-scoped security rules ([firestore.rules](firestore.rules), [storage.rules](storage.rules)) with per-folder `syncToCloud` control.
+- **Firebase App Check & Remote Config**: Protects AI & backend calls and dynamically configures `cloud_model_name` and `edge_model_url` ([remote_config.json](remote_config.json)).
 
 ## How to Run
 
-1. **Install dependencies:**
-   ```bash
-   flutter pub get
-   ```
-2. **(Optional, for native iOS/Android Firebase app IDs):**
-   ```bash
-   dart pub global activate flutterfire_cli
-   flutterfire configure --project=memento-hybrid-ai-2026
-   ```
-3. **Run on iOS Simulator, Android Emulator, macOS, or Chrome:**
-   ```bash
-   flutter run -d chrome
-   # or
-   flutter run
-   ```
+```bash
+flutter pub get
+flutter run          # Android / iOS / macOS
+flutter run -d chrome # Web
+```
 
 ## License
 

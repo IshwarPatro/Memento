@@ -34,6 +34,7 @@ rules_version = '2';
 //   - createdAt: string (required, ISO 8601 date string, immutable)
 //   - updatedAt: string (required, ISO 8601 date string)
 //   - isSample: bool (optional)
+//   - syncToCloud: bool (optional)
 //
 // Collection: entries
 // Document ID: {entryId}
@@ -52,6 +53,7 @@ rules_version = '2';
 //   - uploadStatus: string (required, enum: 'synced'|'pending'|'uploading'|'failed')
 //   - aiStatus: string (required, enum: 'idle'|'processing'|'completed'|'error')
 //   - mediaUrl: string (optional, valid http/https URL, <= 2048 chars)
+//   - localMediaPath: string (optional, 0-500 chars)
 //   - storagePath: string (optional, scoped to users/{uid}/..., <= 512 chars)
 //   - mediaMimeType: string (optional, 1-128 chars)
 //   - localMediaId: string (optional, 1-128 chars)
@@ -67,6 +69,10 @@ rules_version = '2';
 //   - aiInferenceSource: string (optional, enum: 'on_device'|'cloud'|'none')
 //   - aiModelUsed: string (optional, 0-128 chars)
 //   - aiError: string (optional, 0-1000 chars)
+//   - posX: number (optional, 0..10000)
+//   - posY: number (optional, 0..10000)
+//   - orderIndex: int (optional, 0..10000)
+//   - cardTint: string (optional, enum: 'paper'|'sage')
 //
 // Collection: connections
 // Document ID: {connectionId}
@@ -267,7 +273,7 @@ service cloud.firestore {
 
     function isValidProject(data, projectId) {
       return hasRequiredFields(['id', 'ownerId', 'title', 'description', 'createdAt', 'updatedAt']) &&
-        hasOnlyAllowedFields(['id', 'ownerId', 'title', 'description', 'locationLabel', 'createdAt', 'updatedAt', 'isSample']) &&
+        hasOnlyAllowedFields(['id', 'ownerId', 'title', 'description', 'locationLabel', 'createdAt', 'updatedAt', 'isSample', 'syncToCloud']) &&
         validStringLength('id', 1, 128) && data.id == projectId &&
         validStringLength('ownerId', 1, 128) &&
         validStringLength('title', 1, 200) &&
@@ -275,7 +281,8 @@ service cloud.firestore {
         isValidOptionalString('locationLabel', 0, 200) &&
         isValidDateString(data.createdAt) &&
         isValidDateString(data.updatedAt) &&
-        (!('isSample' in data) || data.isSample is bool);
+        (!('isSample' in data) || data.isSample is bool) &&
+        (!('syncToCloud' in data) || data.syncToCloud is bool);
     }
 
     function isValidEntry(data, entryId) {
@@ -286,12 +293,13 @@ service cloud.firestore {
         ]) &&
         hasOnlyAllowedFields([
           'id', 'projectId', 'ownerId', 'type', 'title', 'content',
-          'mediaUrl', 'storagePath', 'mediaMimeType', 'localMediaId', 'thumbnailUrl',
+          'mediaUrl', 'localMediaPath', 'storagePath', 'mediaMimeType', 'localMediaId', 'thumbnailUrl',
           'capturedAt', 'createdAt', 'updatedAt', 'location', 'tags', 'category',
           'evidenceStatus', 'uploadStatus',
           'aiSummary', 'aiSuggestedTitle', 'aiSuggestedTags', 'aiRelatedTopics',
           'aiNeedsVerification', 'aiTranscript', 'aiStatus',
-          'aiInferenceSource', 'aiModelUsed', 'aiError'
+          'aiInferenceSource', 'aiModelUsed', 'aiError',
+          'posX', 'posY', 'orderIndex', 'cardTint'
         ]) &&
         validStringLength('id', 1, 128) && data.id == entryId &&
         validStringLength('projectId', 1, 128) &&
@@ -307,6 +315,7 @@ service cloud.firestore {
         data.uploadStatus in ['synced', 'pending', 'uploading', 'failed'] &&
         data.aiStatus in ['idle', 'processing', 'completed', 'error'] &&
         (!('mediaUrl' in data) || isValidUrl(data.mediaUrl)) &&
+        isValidOptionalString('localMediaPath', 0, 500) &&
         (!('storagePath' in data) || isScopedPath(data.storagePath)) &&
         isValidOptionalString('mediaMimeType', 1, 128) &&
         isValidOptionalString('localMediaId', 1, 128) &&
@@ -321,7 +330,11 @@ service cloud.firestore {
         isValidOptionalString('aiTranscript', 0, 50000) &&
         (!('aiInferenceSource' in data) || isValidInferenceSource(data.aiInferenceSource)) &&
         isValidOptionalString('aiModelUsed', 0, 128) &&
-        isValidOptionalString('aiError', 0, 1000);
+        isValidOptionalString('aiError', 0, 1000) &&
+        (!('posX' in data) || (data.posX is number && data.posX >= 0 && data.posX <= 10000)) &&
+        (!('posY' in data) || (data.posY is number && data.posY >= 0 && data.posY <= 10000)) &&
+        (!('orderIndex' in data) || (data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 10000)) &&
+        (!('cardTint' in data) || (data.cardTint is string && data.cardTint in ['paper', 'sage']));
     }
 
     function isValidConnection(data, connectionId) {

@@ -9,11 +9,11 @@ import 'package:record/record.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../data/repositories/memento_repository.dart';
-import '../../../data/services/tts_service.dart';
 import '../../../domain/models/memento_models.dart';
 import '../../core/badges.dart';
 import '../../core/pixel_widgets.dart';
 import '../../core/theme.dart';
+import 'audio_player_drawer.dart';
 import 'canvas_painters.dart';
 
 class CaseCanvasScreen extends StatefulWidget {
@@ -36,9 +36,11 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
 
   final _picker = ImagePicker();
   final _audioRecorder = AudioRecorder();
+  final _transformController = TransformationController();
   final _uuid = const Uuid();
   final Map<String, Uint8List> _memoryImages = {};
   final Map<String, Uint8List> _memoryAudio = {};
+  final Map<String, Offset> _dragPositions = {};
   final List<ResearchMessage> _boardChat = [];
 
   String? _selectedEntryId;
@@ -49,9 +51,57 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
 
   @override
   void dispose() {
-    TtsService.instance.stop();
     _audioRecorder.dispose();
+    _transformController.dispose();
     super.dispose();
+  }
+
+  void _zoomBy(double factor) {
+    final currentScale = _transformController.value.getMaxScaleOnAxis();
+    final nextScale = (currentScale * factor).clamp(0.22, 1.8);
+    final ratio = nextScale / currentScale;
+    final current = _transformController.value.clone();
+    current.scaleByDouble(ratio, ratio, 1.0, 1.0);
+    setState(() {
+      _transformController.value = current;
+    });
+  }
+
+  void _fitFullBoard(List<FieldEntry> entries) {
+    if (entries.isEmpty) {
+      setState(() => _transformController.value = Matrix4.identity());
+      return;
+    }
+    double minX = double.infinity;
+    double minY = double.infinity;
+    double maxX = 0;
+    double maxY = 0;
+    for (final e in entries) {
+      if (e.posX < minX) minX = e.posX;
+      if (e.posY < minY) minY = e.posY;
+      if (e.posX + _cardWidth > maxX) maxX = e.posX + _cardWidth;
+      if (e.posY + 280 > maxY) maxY = e.posY + 280;
+    }
+
+    final size = MediaQuery.of(context).size;
+    final viewW = size.width - 24;
+    final viewH = size.height - 220;
+    final contentW = (maxX - minX + 48).clamp(260.0, _canvasSize);
+    final contentH = (maxY - minY + 48).clamp(260.0, _canvasSize);
+    final scale = (viewW / contentW < viewH / contentH
+            ? viewW / contentW
+            : viewH / contentH)
+        .clamp(0.22, 1.0);
+
+    final tx = 12.0 - (minX - 24.0) * scale;
+    final ty = 12.0 - (minY - 24.0) * scale;
+
+    final m = Matrix4.identity()
+      ..translateByDouble(tx, ty, 0.0, 1.0)
+      ..scaleByDouble(scale, scale, 1.0, 1.0);
+    setState(() {
+      _transformController.value = m;
+    });
   }
 
   Offset _nextSpawnPosition(List<FieldEntry> entries) {
@@ -935,32 +985,39 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
     }
 
     if (entry.type == EntryType.audio || entry.type == EntryType.voiceNote) {
-      return Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: BoxDecoration(
-          color: MementoTheme.navy,
-          border: Border.all(color: MementoTheme.ink, width: 2),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.graphic_eq, size: 14, color: MementoTheme.parchment),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Row(
-                children: List.generate(
-                  10,
-                  (i) => Expanded(
-                    child: Container(
-                      height: i.isEven ? 10 : 6,
-                      margin: const EdgeInsets.symmetric(horizontal: 1),
-                      color: MementoTheme.parchment,
+      return GestureDetector(
+        onTap: () => showAudioPlayerDrawer(context, entry),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
+            color: MementoTheme.navy,
+            border: Border.all(color: MementoTheme.ink, width: 2),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.play_arrow,
+                size: 16,
+                color: MementoTheme.parchment,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Row(
+                  children: List.generate(
+                    10,
+                    (i) => Expanded(
+                      child: Container(
+                        height: i.isEven ? 10 : 6,
+                        margin: const EdgeInsets.symmetric(horizontal: 1),
+                        color: MementoTheme.parchment,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
@@ -981,7 +1038,11 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
           );
         }
 
-        final entries = widget.repository.entriesForProject(project.id);
+        final rawEntries = widget.repository.entriesForProject(project.id);
+        final entries = rawEntries.map((e) {
+          final live = _dragPositions[e.id];
+          return live != null ? e.copyWith(posX: live.dx, posY: live.dy) : e;
+        }).toList();
         final connections = widget.repository.connectionsForProject(project.id);
         final entriesById = {for (final e in entries) e.id: e};
 
@@ -1018,10 +1079,11 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
                   }
                 }),
                 child: InteractiveViewer(
+                  transformationController: _transformController,
                   constrained: false,
-                  boundaryMargin: const EdgeInsets.all(200),
-                  minScale: 0.45,
-                  maxScale: 1.5,
+                  boundaryMargin: const EdgeInsets.all(400),
+                  minScale: 0.22,
+                  maxScale: 1.8,
                   child: SizedBox(
                     width: _canvasSize,
                     height: _canvasSize,
@@ -1130,6 +1192,38 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
                   ),
                 ),
 
+              // Floating Retro Zoom Controls (- / FIT / +)
+              Positioned(
+                right: 12,
+                bottom: 12,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: MementoTheme.surface,
+                    border: Border.all(color: MementoTheme.ink, width: 2),
+                    boxShadow: MementoTheme.hardShadow,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _ZoomBtn(
+                        label: '-',
+                        onTap: () => _zoomBy(0.8),
+                      ),
+                      Container(width: 2, height: 30, color: MementoTheme.ink),
+                      _ZoomBtn(
+                        label: 'FIT',
+                        onTap: () => _fitFullBoard(entries),
+                      ),
+                      Container(width: 2, height: 30, color: MementoTheme.ink),
+                      _ZoomBtn(
+                        label: '+',
+                        onTap: () => _zoomBy(1.25),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
               // Empty Canvas Hint
               if (entries.isEmpty)
                 const Center(
@@ -1221,12 +1315,32 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
           setState(() => _selectedEntryId = isSelected ? null : entry.id);
         }
       },
+      onPanStart: (_) {
+        setState(() {
+          _dragPositions[entry.id] = Offset(entry.posX, entry.posY);
+        });
+      },
       onPanUpdate: (details) {
-        final nx = (entry.posX + details.delta.dx).clamp(8.0, _canvasSize - 250);
-        final ny = (entry.posY + details.delta.dy).clamp(8.0, _canvasSize - 250);
-        widget.repository.saveEntry(
-          entry.copyWith(posX: nx, posY: ny),
+        final scale = _transformController.value.getMaxScaleOnAxis();
+        final current =
+            _dragPositions[entry.id] ?? Offset(entry.posX, entry.posY);
+        final nx = (current.dx + details.delta.dx / scale)
+            .clamp(8.0, _canvasSize - 250);
+        final ny = (current.dy + details.delta.dy / scale)
+            .clamp(8.0, _canvasSize - 250);
+        setState(() {
+          _dragPositions[entry.id] = Offset(nx, ny);
+        });
+      },
+      onPanEnd: (_) async {
+        final finalPos = _dragPositions[entry.id];
+        if (finalPos == null) return;
+        await widget.repository.saveEntry(
+          entry.copyWith(posX: finalPos.dx, posY: finalPos.dy),
         );
+        if (mounted) {
+          setState(() => _dragPositions.remove(entry.id));
+        }
       },
       child: SizedBox(
         width: _cardWidth,
@@ -1359,6 +1473,12 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
                         spacing: 4,
                         runSpacing: 4,
                         children: [
+                          if (entry.type == EntryType.audio ||
+                              entry.type == EntryType.voiceNote)
+                            _MiniAction(
+                              label: 'PLAY',
+                              onTap: () => showAudioPlayerDrawer(context, entry),
+                            ),
                           _MiniAction(
                             label: 'EDIT',
                             onTap: () => _openEditCardSheet(entry),
@@ -1370,13 +1490,6 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
                           _MiniAction(
                             label: 'TAG/AI',
                             onTap: () => _categoriseCard(entry),
-                          ),
-                          _MiniAction(
-                            label: 'SPEAK',
-                            onTap: () => TtsService.instance.toggleSpeak(
-                              entryId: entry.id,
-                              text: '${entry.title}. ${entry.content}',
-                            ),
                           ),
                           _MiniAction(
                             label: 'PIN',
@@ -1555,6 +1668,32 @@ class _DockButton extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ZoomBtn extends StatelessWidget {
+  const _ZoomBtn({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontFamily: MementoTheme.monoFont,
+            fontSize: 11,
+            fontWeight: FontWeight.w900,
+            color: MementoTheme.navy,
+          ),
         ),
       ),
     );

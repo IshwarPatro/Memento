@@ -13,11 +13,12 @@ class FirebaseService extends ChangeNotifier {
 
   static final FirebaseService instance = FirebaseService._();
 
-  static const String defaultCloudModel = 'gemini-2.5-flash';
+  static const String defaultCloudModel = 'gemini-3.8-flash';
 
-  /// Public ungated Gemma LiteRT-LM model URL (can be overridden via Firebase Remote Config).
+  /// Public ungated LiteRT-LM on-device model URL (no Hugging Face token needed;
+  /// overridable via Firebase Remote Config `edge_model_url`).
   static const String defaultEdgeModelUrl =
-      'https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.task';
+      'https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct/resolve/main/Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task';
 
   bool _initialized = false;
   bool get isInitialized => _initialized;
@@ -91,6 +92,11 @@ class FirebaseService extends ChangeNotifier {
 
       try {
         final rc = FirebaseRemoteConfig.instance;
+        await rc.setConfigSettings(RemoteConfigSettings(
+          fetchTimeout: const Duration(seconds: 10),
+          minimumFetchInterval:
+              kDebugMode ? Duration.zero : const Duration(hours: 1),
+        ));
         await rc.setDefaults(const {
           'cloud_model_name': defaultCloudModel,
           'story_model_name': defaultCloudModel,
@@ -98,9 +104,13 @@ class FirebaseService extends ChangeNotifier {
         });
         await rc.fetchAndActivate();
         final fetched = rc.getString('cloud_model_name');
-        if (fetched.isNotEmpty) _cloudModelName = fetched;
+        if (fetched.isNotEmpty && fetched != 'gemini-2.5-flash') {
+          _cloudModelName = fetched;
+        }
         final fetchedEdge = rc.getString('edge_model_url');
-        if (fetchedEdge.isNotEmpty) _edgeModelUrl = fetchedEdge;
+        if (fetchedEdge.isNotEmpty && !fetchedEdge.contains('Gemma3-1B-IT')) {
+          _edgeModelUrl = fetchedEdge;
+        }
       } catch (e) {
         debugPrint('[Memento] Remote Config using defaults: $e');
       }

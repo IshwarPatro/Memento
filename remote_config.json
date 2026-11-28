@@ -2,16 +2,23 @@
   "parameters": {
     "cloud_model_name": {
       "defaultValue": {
-        "value": "gemini-2.5-flash"
+        "value": "gemini-3.8-flash"
       },
-      "description": "Default cloud Gemini model used by Firebase AI Logic fallback and complex synthesis tasks.",
+      "description": "Default cloud Gemini model used by Firebase AI Logic fallback and board synthesis tasks.",
       "valueType": "STRING"
     },
     "story_model_name": {
       "defaultValue": {
-        "value": "gemini-2.5-flash"
+        "value": "gemini-3.8-flash"
       },
-      "description": "Cloud Gemini model used by Memento Story Builder for documentary outlines and dossiers.",
+      "description": "Cloud Gemini model used by Memento Story Dossier export.",
+      "valueType": "STRING"
+    },
+    "edge_model_url": {
+      "defaultValue": {
+        "value": "https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct/resolve/main/Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task"
+      },
+      "description": "Public LiteRT-LM Gemma model URL downloaded on-demand in Hybrid AI Lab.",
       "valueType": "STRING"
     },
     "note_summary_instruction": {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../data/repositories/memento_repository.dart';
+import '../../../data/services/edge_ai_service.dart';
 import '../../../data/services/firebase_service.dart';
 import '../../../domain/models/memento_models.dart';
 import '../../core/manila_folder_card.dart';
@@ -204,8 +205,10 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final edge = EdgeAIService.instance;
     return ListenableBuilder(
-      listenable: Listenable.merge([repository, FirebaseService.instance]),
+      listenable:
+          Listenable.merge([repository, FirebaseService.instance, edge]),
       builder: (context, _) {
         final projects = repository.projects;
 
@@ -289,6 +292,95 @@ class DashboardScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
             children: [
+              // Compact Home Screen Indicator to Download On-Device AI Model
+              if (!edge.isReady) ...[
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: MementoTheme.sage,
+                    border: Border.all(color: MementoTheme.ink, width: 2),
+                    boxShadow: MementoTheme.hardShadow,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            color: MementoTheme.leather,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              edge.isInstalling
+                                  ? 'DOWNLOADING OFFLINE AI (${edge.downloadProgress}%)...'
+                                  : 'OFFLINE AI MODEL NOT DOWNLOADED',
+                              style: const TextStyle(
+                                fontFamily: MementoTheme.monoFont,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                color: MementoTheme.navy,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          if (!edge.isInstalling)
+                            InkWell(
+                              onTap: () async {
+                                try {
+                                  await edge.installFromNetwork(
+                                    url: FirebaseService.instance.edgeModelUrl,
+                                  );
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Download failed: $e'),
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: MementoTheme.leather,
+                                  border: Border.all(
+                                      color: MementoTheme.ink, width: 2),
+                                ),
+                                child: const Text(
+                                  'GET AI',
+                                  style: TextStyle(
+                                    fontFamily: MementoTheme.monoFont,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w900,
+                                    color: MementoTheme.parchment,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (edge.isInstalling) ...[
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(
+                          value: edge.downloadProgress > 0
+                              ? edge.downloadProgress / 100.0
+                              : null,
+                          backgroundColor: MementoTheme.parchment,
+                          color: MementoTheme.leather,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               const Text(
                 'CASE FOLDERS',
                 style: TextStyle(

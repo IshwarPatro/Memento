@@ -50,6 +50,7 @@ class TtsService {
   }
 
   Future<void> stop() async {
+    if (!_isSpeaking) return;
     try {
       await _tts.stop();
     } catch (_) {}

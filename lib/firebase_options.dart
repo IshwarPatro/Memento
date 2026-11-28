@@ -33,7 +33,7 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyCiRpP09SudsT_USVEkZVo3XfFK-hWvXA4',
+    apiKey: 'AIzaSyAMidYe7mIcs6-Ha6Mtib80mqyjTVxwI8U',
     appId: '1:809244997013:android:a1e5fd80e60e4f5eacb29c',
     messagingSenderId: '809244997013',
     projectId: 'memento-hybrid-ai-2026',
