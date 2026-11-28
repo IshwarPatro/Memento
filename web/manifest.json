@@ -1,11 +1,11 @@
 {
-    "name": "memento",
-    "short_name": "memento",
+    "name": "Memento — Field Journal & Hybrid AI Workspace",
+    "short_name": "Memento",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F3E4C9",
+    "theme_color": "#0A2947",
+    "description": "Offline-first retro-pixel field journal and investigative workspace powered by LiteRT-LM and Firebase AI Logic.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

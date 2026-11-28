@@ -217,21 +217,15 @@ class DashboardScreen extends StatelessWidget {
             title: Row(
               children: [
                 Container(
-                  width: 30,
-                  height: 30,
-                  alignment: Alignment.center,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
-                    color: MementoTheme.parchment,
-                    border: Border.all(color: MementoTheme.ink, width: 2),
+                    border: Border.all(color: MementoTheme.parchment, width: 1.5),
                   ),
-                  child: const Text(
-                    'M',
-                    style: TextStyle(
-                      fontFamily: MementoTheme.monoFont,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      color: MementoTheme.navy,
-                    ),
+                  child: Image.asset(
+                    'assets/icon/memento_logo.png',
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.none,
                   ),
                 ),
                 const SizedBox(width: 10),
