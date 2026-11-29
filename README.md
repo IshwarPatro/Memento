@@ -7,6 +7,7 @@
 | Platform | Link | Notes |
 | :--- | :--- | :--- |
 | **Live Web App** | **[memento-hybrid-ai-2026.web.app](https://memento-hybrid-ai-2026.web.app)** | Try immediately in your browser |
+| **Demo Video (1080p)** | **[Watch / Download Demo (`2:31`)](https://github.com/IshwarPatro/Memento/blob/main/Memento_BuildHybridAI_2026_Demo.mp4)** | Full walkthrough with Google Gemini TTS narration |
 | **Android App (APK)** | **[Download Android APK (`arm64-v8a`)](https://github.com/IshwarPatro/Memento/releases/latest/download/app-arm64-v8a-release.apk)** · [All Releases](https://github.com/IshwarPatro/Memento/releases/latest) | Modern Android phones (includes LiteRT-LM on-device AI) |
 | **iOS App (IPA)** | **[Download iOS IPA (Unsigned)](https://github.com/IshwarPatro/Memento/releases/latest/download/Memento-iOS-unsigned.ipa)** · [All Releases](https://github.com/IshwarPatro/Memento/releases/latest) | Unsigned `.ipa` (iOS 16+) — sideload via AltStore / Sideloadly / Xcode |
 
