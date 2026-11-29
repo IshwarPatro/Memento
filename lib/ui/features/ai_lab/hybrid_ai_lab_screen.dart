@@ -142,30 +142,64 @@ class _HybridAILabScreenState extends State<HybridAILabScreen> {
                         color: MementoTheme.ink,
                       ),
                     ),
-                    if (edge.isInstalling) ...[
+                    if (edge.isInstalling || edge.isPaused) ...[
                       const SizedBox(height: 10),
                       LinearProgressIndicator(
                         value: edge.downloadProgress > 0
                             ? edge.downloadProgress / 100.0
-                            : null,
+                            : (edge.isPaused ? 0.0 : null),
                         backgroundColor: MementoTheme.parchment,
-                        color: MementoTheme.leather,
+                        color: edge.isPaused
+                            ? MementoTheme.navy
+                            : MementoTheme.leather,
                       ),
                     ],
                     const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed:
-                            edge.isInstalling ? null : _oneTapDownloadModel,
-                        icon: const Icon(Icons.download, size: 16),
-                        label: Text(
-                          edge.isInstalling
-                              ? 'DOWNLOADING (${edge.downloadProgress}%)...'
-                              : 'DOWNLOAD GEMMA ON-DEVICE',
+                    if (edge.isInstalling)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: edge.pauseDownload,
+                              icon: const Icon(Icons.pause, size: 16),
+                              label: Text('PAUSE (${edge.downloadProgress}%)'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: edge.cancelDownload,
+                            icon: const Icon(Icons.close, size: 16),
+                            label: const Text('CANCEL'),
+                          ),
+                        ],
+                      )
+                    else if (edge.isPaused)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: _oneTapDownloadModel,
+                              icon: const Icon(Icons.play_arrow, size: 16),
+                              label: Text('RESUME (${edge.downloadProgress}%)'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: edge.cancelDownload,
+                            icon: const Icon(Icons.close, size: 16),
+                            label: const Text('CANCEL'),
+                          ),
+                        ],
+                      )
+                    else
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: _oneTapDownloadModel,
+                          icon: const Icon(Icons.download, size: 16),
+                          label: const Text('DOWNLOAD OFFLINE AI'),
                         ),
                       ),
-                    ),
                     const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,

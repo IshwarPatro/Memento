@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../firebase_options.dart';
 
@@ -14,6 +15,12 @@ class FirebaseService extends ChangeNotifier {
   static final FirebaseService instance = FirebaseService._();
 
   static const String defaultCloudModel = 'gemini-3.8-flash';
+
+  /// Web OAuth 2.0 Client ID from google-services.json (client_type: 3)
+  /// used by native Android Google Sign-In to mint a Firebase ID token
+  /// without opening an external browser tab.
+  static const String _googleServerClientId =
+      '809244997013-1gspohtjh1ak5etj6t9be8oa40kstn47.apps.googleusercontent.com';
 
   /// Public ungated LiteRT-LM on-device model URL (no Hugging Face token needed;
   /// overridable via Firebase Remote Config `edge_model_url`).
@@ -65,19 +72,17 @@ class FirebaseService extends ChangeNotifier {
         );
       } catch (_) {}
 
-      try {
-        if (!kIsWeb) {
+      // Only activate App Check debug provider in debug builds so sideloaded
+      // hackathon release APKs are never blocked by Play Integrity.
+      if (!kIsWeb && kDebugMode) {
+        try {
           await FirebaseAppCheck.instance.activate(
-            androidProvider: kDebugMode
-                ? AndroidProvider.debug
-                : AndroidProvider.playIntegrity,
-            appleProvider: kDebugMode
-                ? AppleProvider.debug
-                : AppleProvider.appAttest,
+            androidProvider: AndroidProvider.debug,
+            appleProvider: AppleProvider.debug,
           );
+        } catch (e) {
+          debugPrint('[Memento] App Check init skipped: $e');
         }
-      } catch (e) {
-        debugPrint('[Memento] App Check init skipped: $e');
       }
 
       FirebaseAuth.instance.authStateChanges().listen((user) {
@@ -125,11 +130,27 @@ class FirebaseService extends ChangeNotifier {
     if (!_initialized) {
       throw StateError('Firebase is not initialized.');
     }
-    final provider = GoogleAuthProvider();
     if (kIsWeb) {
-      await FirebaseAuth.instance.signInWithPopup(provider);
+      await FirebaseAuth.instance.signInWithPopup(GoogleAuthProvider());
     } else {
-      await FirebaseAuth.instance.signInWithProvider(provider);
+      // Native Google Account Picker (no external browser redirect stuck issue)
+      final googleSignIn = GoogleSignIn(
+        scopes: const ['email'],
+        serverClientId: _googleServerClientId,
+      );
+      final googleUser = await googleSignIn.signIn();
+      if (googleUser == null) {
+        throw StateError('Google sign-in cancelled.');
+      }
+      final googleAuth = await googleUser.authentication;
+      if (googleAuth.idToken == null && googleAuth.accessToken == null) {
+        throw StateError('Failed to obtain Google authentication token.');
+      }
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+      await FirebaseAuth.instance.signInWithCredential(credential);
     }
     _userId = FirebaseAuth.instance.currentUser?.uid ?? _userId;
     notifyListeners();
@@ -137,6 +158,11 @@ class FirebaseService extends ChangeNotifier {
 
   Future<void> signOut() async {
     if (!_initialized) return;
+    if (!kIsWeb) {
+      try {
+        await GoogleSignIn().signOut();
+      } catch (_) {}
+    }
     await FirebaseAuth.instance.signOut();
     _userId = 'local-researcher';
     notifyListeners();

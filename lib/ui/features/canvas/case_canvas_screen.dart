@@ -48,6 +48,7 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
   String? _pinSourceId;
   String? _busyEntryId;
   bool _boardBusy = false;
+  bool _showEmptyHint = true;
 
   @override
   void dispose() {
@@ -362,58 +363,76 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
 
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: const Text(
-            'CONNECT PINS',
-            style: TextStyle(
-              fontFamily: MementoTheme.monoFont,
-              fontSize: 14,
-              fontWeight: FontWeight.w900,
-              color: MementoTheme.navy,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<ConnectionType>(
-                initialValue: rel,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'RELATIONSHIP'),
-                items: ConnectionType.values
-                    .map((r) => DropdownMenuItem(
-                          value: r,
-                          child: Text(
-                            EvidenceConnection.relationshipToWire(r)
-                                .replaceAll('_', ' ')
-                                .toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ))
-                    .toList(),
-                onChanged: (v) => setLocal(() => rel = v ?? rel),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: rationaleCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'NOTE (OPTIONAL)',
-                  hintText: 'Why are these cards pinned together?',
+      builder: (ctx) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.05,
+        child: StatefulBuilder(
+          builder: (ctx, setLocal) => AlertDialog(
+            titlePadding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
+            contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            title: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'CONNECT PINS',
+                    style: TextStyle(
+                      fontFamily: MementoTheme.monoFont,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      color: MementoTheme.navy,
+                    ),
+                  ),
                 ),
+                InkWell(
+                  onTap: () => Navigator.pop(ctx, false),
+                  child: const Icon(Icons.close, size: 18, color: MementoTheme.ink),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 4),
+                  DropdownButtonFormField<ConnectionType>(
+                    initialValue: rel,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'RELATIONSHIP'),
+                    items: ConnectionType.values
+                        .map((r) => DropdownMenuItem(
+                              value: r,
+                              child: Text(
+                                EvidenceConnection.relationshipToWire(r)
+                                    .replaceAll('_', ' ')
+                                    .toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ))
+                        .toList(),
+                    onChanged: (v) => setLocal(() => rel = v ?? rel),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: rationaleCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'NOTE (OPTIONAL)',
+                      hintText: 'Why are these cards pinned together?',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('[CANCEL]'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('PIN THREAD'),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('[CANCEL]'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('PIN THREAD'),
-            ),
-          ],
         ),
       ),
     );
@@ -586,28 +605,41 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
         borderRadius: BorderRadius.zero,
         side: BorderSide(color: MementoTheme.ink, width: 2),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            MediaQuery.of(ctx).viewInsets.bottom + 16,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'EDIT STICKY CARD',
-                  style: TextStyle(
-                    fontFamily: MementoTheme.monoFont,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
-                    color: MementoTheme.navy,
+      builder: (ctx) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.05,
+        child: StatefulBuilder(
+          builder: (ctx, setLocal) => Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              14,
+              16,
+              MediaQuery.of(ctx).viewInsets.bottom + 14,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'EDIT STICKY CARD',
+                          style: TextStyle(
+                            fontFamily: MementoTheme.monoFont,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                            color: MementoTheme.navy,
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () => Navigator.pop(ctx, false),
+                        child: const Icon(Icons.close,
+                            size: 18, color: MementoTheme.ink),
+                      ),
+                    ],
                   ),
-                ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: titleCtrl,
@@ -657,6 +689,7 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
             ),
           ),
         ),
+        ),
       ),
     );
 
@@ -692,29 +725,42 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
         borderRadius: BorderRadius.zero,
         side: BorderSide(color: MementoTheme.ink, width: 2),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              14,
-              16,
-              MediaQuery.of(ctx).viewInsets.bottom + 16,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'BOARD AI ACTIONS',
-                    style: TextStyle(
-                      fontFamily: MementoTheme.monoFont,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: MementoTheme.navy,
+      builder: (ctx) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.05,
+        child: StatefulBuilder(
+          builder: (ctx, setLocal) => SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                14,
+                16,
+                MediaQuery.of(ctx).viewInsets.bottom + 14,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'BOARD AI ACTIONS',
+                            style: TextStyle(
+                              fontFamily: MementoTheme.monoFont,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              color: MementoTheme.navy,
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () => Navigator.pop(ctx),
+                          child: const Icon(Icons.close,
+                              size: 18, color: MementoTheme.ink),
+                        ),
+                      ],
                     ),
-                  ),
                   const SizedBox(height: 12),
 
                   // 1. Auto-Connect Pins & Story Export
@@ -935,6 +981,7 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );
@@ -1224,17 +1271,31 @@ class _CaseCanvasScreenState extends State<CaseCanvasScreen> {
                 ),
               ),
 
-              // Empty Canvas Hint
-              if (entries.isEmpty)
-                const Center(
+              // Dismissible Compact Empty Canvas Hint
+              if (entries.isEmpty && _showEmptyHint)
+                Center(
                   child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: PixelPanel(
-                      headerTitle: 'BLANK CASE BOARD',
-                      child: Text(
-                        'Tap + NOTE, + PHOTO, or + AUDIO below to pin evidence anywhere on this canvas, drag cards freely, and string connector pins.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, height: 1.45),
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 300),
+                      child: PixelPanel(
+                        headerTitle: 'BLANK CASE BOARD',
+                        headerTrailing: InkWell(
+                          onTap: () => setState(() => _showEmptyHint = false),
+                          child: const Padding(
+                            padding: EdgeInsets.all(2),
+                            child: Icon(
+                              Icons.close,
+                              size: 16,
+                              color: MementoTheme.parchment,
+                            ),
+                          ),
+                        ),
+                        child: const Text(
+                          'Tap +NOTE, +PHOTO, or +AUDIO below to pin evidence anywhere on this canvas, drag cards freely, and string connector pins.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 11, height: 1.4),
+                        ),
                       ),
                     ),
                   ),

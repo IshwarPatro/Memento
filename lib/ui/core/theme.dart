@@ -86,6 +86,7 @@ class MementoTheme {
       ),
       dialogTheme: const DialogThemeData(
         backgroundColor: surface,
+        insetPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.zero,
           side: BorderSide(color: ink, width: 2),
@@ -94,6 +95,8 @@ class MementoTheme {
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         fillColor: insetBg,
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         hintStyle: TextStyle(
           color: greyMid,
           fontSize: 12,

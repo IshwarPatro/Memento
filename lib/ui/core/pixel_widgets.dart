@@ -35,6 +35,7 @@ class PixelPanel extends StatelessWidget {
         boxShadow: MementoTheme.hardShadow,
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (headerTitle != null)

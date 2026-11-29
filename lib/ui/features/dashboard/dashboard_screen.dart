@@ -286,7 +286,7 @@ class DashboardScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
             children: [
-              // Compact Home Screen Indicator to Download On-Device AI Model
+              // Compact Home Screen Indicator to Download / Pause / Resume On-Device AI Model
               if (!edge.isReady) ...[
                 Container(
                   padding: const EdgeInsets.all(10),
@@ -309,8 +309,10 @@ class DashboardScreen extends StatelessWidget {
                           Expanded(
                             child: Text(
                               edge.isInstalling
-                                  ? 'DOWNLOADING OFFLINE AI (${edge.downloadProgress}%)...'
-                                  : 'OFFLINE AI MODEL NOT DOWNLOADED',
+                                  ? 'DOWNLOADING AI (${edge.downloadProgress}%) · ${edge.downloadedSizeLabel}'
+                                  : (edge.isPaused
+                                      ? 'AI DOWNLOAD PAUSED (${edge.downloadProgress}%)'
+                                      : 'OFFLINE AI MODEL NOT DOWNLOADED'),
                               style: const TextStyle(
                                 fontFamily: MementoTheme.monoFont,
                                 fontSize: 10,
@@ -319,36 +321,22 @@ class DashboardScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          if (!edge.isInstalling)
+                          const SizedBox(width: 6),
+                          if (edge.isInstalling)
                             InkWell(
-                              onTap: () async {
-                                try {
-                                  await edge.installFromNetwork(
-                                    url: FirebaseService.instance.edgeModelUrl,
-                                  );
-                                } catch (e) {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Download failed: $e'),
-                                      ),
-                                    );
-                                  }
-                                }
-                              },
+                              onTap: edge.pauseDownload,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: MementoTheme.leather,
+                                  color: MementoTheme.navy,
                                   border: Border.all(
                                       color: MementoTheme.ink, width: 2),
                                 ),
                                 child: const Text(
-                                  'GET AI',
+                                  'PAUSE',
                                   style: TextStyle(
                                     fontFamily: MementoTheme.monoFont,
                                     fontSize: 9,
@@ -357,17 +345,90 @@ class DashboardScreen extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                            )
+                          else
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                InkWell(
+                                  onTap: () async {
+                                    try {
+                                      await edge.installFromNetwork(
+                                        url: FirebaseService
+                                            .instance.edgeModelUrl,
+                                      );
+                                    } catch (e) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text('Download failed: $e'),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: MementoTheme.leather,
+                                      border: Border.all(
+                                          color: MementoTheme.ink, width: 2),
+                                    ),
+                                    child: Text(
+                                      edge.isPaused ? 'RESUME' : 'GET AI',
+                                      style: const TextStyle(
+                                        fontFamily: MementoTheme.monoFont,
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w900,
+                                        color: MementoTheme.parchment,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (edge.isPaused) ...[
+                                  const SizedBox(width: 6),
+                                  InkWell(
+                                    onTap: edge.cancelDownload,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: MementoTheme.surface,
+                                        border: Border.all(
+                                            color: MementoTheme.ink, width: 2),
+                                      ),
+                                      child: const Text(
+                                        '✕',
+                                        style: TextStyle(
+                                          fontFamily: MementoTheme.monoFont,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w900,
+                                          color: MementoTheme.rose,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                         ],
                       ),
-                      if (edge.isInstalling) ...[
+                      if (edge.isInstalling || edge.isPaused) ...[
                         const SizedBox(height: 8),
                         LinearProgressIndicator(
                           value: edge.downloadProgress > 0
                               ? edge.downloadProgress / 100.0
-                              : null,
+                              : (edge.isPaused ? 0.0 : null),
                           backgroundColor: MementoTheme.parchment,
-                          color: MementoTheme.leather,
+                          color: edge.isPaused
+                              ? MementoTheme.navy
+                              : MementoTheme.leather,
                         ),
                       ],
                     ],
@@ -508,77 +569,122 @@ class DashboardScreen extends StatelessWidget {
 
     final created = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: const Text(
-            'NEW CASE FOLDER',
-            style: TextStyle(
-              fontFamily: MementoTheme.monoFont,
-              fontSize: 14,
-              fontWeight: FontWeight.w900,
-              color: MementoTheme.navy,
-              letterSpacing: 1.0,
-            ),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+      builder: (ctx) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.05,
+        child: StatefulBuilder(
+          builder: (ctx, setLocal) => AlertDialog(
+            titlePadding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
+            contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            title: Row(
               children: [
-                TextField(
-                  controller: titleCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'FOLDER NAME *',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: descCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'DESCRIPTION',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: locCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'LOCATION (OPTIONAL)',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    'STORE IN CLOUD',
+                const Expanded(
+                  child: Text(
+                    'NEW CASE FOLDER',
                     style: TextStyle(
                       fontFamily: MementoTheme.monoFont,
-                      fontSize: 11,
+                      fontSize: 14,
                       fontWeight: FontWeight.w900,
                       color: MementoTheme.navy,
+                      letterSpacing: 1.0,
                     ),
                   ),
-                  subtitle: Text(
-                    FirebaseService.instance.isSignedInWithAccount
-                        ? 'Syncs to your signed-in account'
-                        : 'Sign in from Menu to enable cloud backup',
-                    style: const TextStyle(fontSize: 10),
+                ),
+                InkWell(
+                  onTap: () => Navigator.pop(ctx, false),
+                  child: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(Icons.close, size: 18, color: MementoTheme.ink),
                   ),
-                  value: syncToCloud,
-                  onChanged: (v) => setLocal(() => syncToCloud = v),
                 ),
               ],
             ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 4),
+                  TextField(
+                    controller: titleCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'FOLDER NAME *',
+                      hintText: 'e.g. Harbor Pier 7',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: descCtrl,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'DESCRIPTION',
+                      hintText: 'Short case summary',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: locCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'LOCATION (OPTIONAL)',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: MementoTheme.sage,
+                      border: Border.all(color: MementoTheme.ink, width: 1.5),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'STORE IN CLOUD',
+                                style: TextStyle(
+                                  fontFamily: MementoTheme.monoFont,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  color: MementoTheme.navy,
+                                ),
+                              ),
+                              Text(
+                                FirebaseService.instance.isSignedInWithAccount
+                                    ? 'Syncs to your Google account'
+                                    : 'Sign in from Menu for cloud sync',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: MementoTheme.greyDark,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: syncToCloud,
+                          onChanged: (v) => setLocal(() => syncToCloud = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('[CANCEL]'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('CREATE'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('[CANCEL]'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('CREATE'),
-            ),
-          ],
         ),
       ),
     );

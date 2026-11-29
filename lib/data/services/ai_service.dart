@@ -305,7 +305,7 @@ ${contextNote != null && contextNote.isNotEmpty ? 'Context: $contextNote' : ''}
 Return ONLY JSON: {"title":"...","summary":"...","tags":["..."],"category":"evidence_photo|location|document|artifact","related_topics":["..."],"needs_verification":false}
 ''';
 
-    if (EdgeAIService.instance.isReady) {
+    if (EdgeAIService.instance.supportsVision) {
       try {
         final raw = await EdgeAIService.instance.generateLocal(
           prompt: prompt,
@@ -408,7 +408,7 @@ ${contextNote != null && contextNote.isNotEmpty ? 'Context: $contextNote' : ''}
 Return ONLY JSON: {"title":"...","summary":"concise summary + key quote","tags":["..."],"category":"interview|voice_memo|ambient_audio","related_topics":["..."],"needs_verification":true}
 ''';
 
-    if (EdgeAIService.instance.isReady) {
+    if (EdgeAIService.instance.supportsAudio) {
       try {
         final raw = await EdgeAIService.instance.generateLocal(
           prompt: prompt,
